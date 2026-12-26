@@ -9,7 +9,7 @@ spring:
     show-sql: false
     generate-ddl: true
     hibernate:
-      ddl-auto: create
+      ddl-auto: update
   datasource:
     url: "jdbc:h2:file:./data/demo"
 

@@ -24,47 +24,39 @@ class XDCCEUSearchProvider(
     val cache = ConcurrentHashMap<String, List<SearchResultItem>>()
 
     override fun search(searchTerm: String, pageable: Pageable): SearchResult {
+        cache[searchTerm]?.let { cached ->
+            return getPaginatedResult(cached, pageable)
+        }
 
-        cache[searchTerm]?.let {
-
-            return getPaginatedResult(it, pageable)
-
-        } ?: searchClient.searchRaw(
+        val html = searchClient.searchRaw(
             baseUrlTemplate = url,
             searchTerm = searchTerm,
             limitResults = pageable.pageSize,
             page = pageable.pageNumber
-        )?.let { html ->
+        ) ?: return SearchResult()
 
-            val result = Jsoup.parse(html).let { parsedHtml ->
+        val result = Jsoup.parse(html).select(".pinakaki tbody tr").map { tablerow ->
+            val serverName = tablerow.children()[0].text()
+            val serverURL = tablerow.children()[1].children()[1].attr("href")
+            val channelname = tablerow.children()[1].text()
+            val botname = tablerow.children()[2].text()
+            val fileRefId = tablerow.children()[3].text()
+            val fileSize = tablerow.children()[5].text()
+            val fileName = tablerow.children()[6].text()
 
-                val result = parsedHtml.select(".pinakaki tbody tr").map { tablerow ->
-                    val serverName = tablerow.children()[0].text()
-                    val serverURL = tablerow.children()[1].children()[1].attr("href")
-                    val channelname = tablerow.children()[1].text()
-                    val botname = tablerow.children()[2].text()
-                    val fileRefId = tablerow.children()[3].text()
-                    val fileSize = tablerow.children()[5].text()
-                    val fileName = tablerow.children()[6].text()
-
-                    SearchResultItem(
-                        fileRefId = fileRefId,
-                        fileName = fileName,
-                        fileSize = fileSize,
-                        server = serverName,
-                        serverUrl = StringUtils.substringBetween(serverURL, "irc://", "/"),
-                        channel = channelname,
-                        bot = botname
-                    )
-                }
-                return@let result
-            }
-
-            cache[searchTerm] = result
-            return@let getPaginatedResult(result, pageable)
+            SearchResultItem(
+                fileRefId = fileRefId,
+                fileName = fileName,
+                fileSize = fileSize,
+                server = serverName,
+                serverUrl = StringUtils.substringBetween(serverURL, "irc://", "/"),
+                channel = channelname,
+                bot = botname
+            )
         }
 
-        return SearchResult()
+        cache[searchTerm] = result
+        return getPaginatedResult(result, pageable)
     }
 
     override fun toTO(): SearchEngineTO {
