@@ -50,4 +50,17 @@ internal class SearchController(
             ResponseEntity(searchEngine.search(query, Pageable.ofSize(pageSize).withPage(page)), HttpStatus.OK)
         } ?: ResponseEntity(HttpStatus.NOT_FOUND)
     }
+
+    @GetMapping("{providerName}/{query}")
+    fun searchWithProviderLegacy(
+        @PathVariable providerName: String,
+        @PathVariable query: String
+    ): ResponseEntity<List<SearchResultItem>> {
+        return searchProviders.firstOrNull { it.name == providerName }?.let { searchEngine ->
+            ResponseEntity(
+                searchEngine.search(query, Pageable.ofSize(1000).withPage(0)).results,
+                HttpStatus.OK
+            )
+        } ?: ResponseEntity(HttpStatus.NOT_FOUND)
+    }
 }
