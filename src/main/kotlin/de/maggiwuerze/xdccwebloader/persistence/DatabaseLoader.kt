@@ -24,28 +24,31 @@ class DatabaseLoader(
 
     @Transactional
     override fun run(vararg strings: String) {
-        val userSettings: UserSettings = userSettingsRepository.save(UserSettings())
-        this.settingsRepository.save(userSettings)
+        if (userSettingsRepository.count() == 0L) {
+            this.settingsRepository.save(UserSettings())
+        }
 
-        val server: Server = serverRepository.save(Server(name = "Abjects", serverUrl = "irc.abjects.net"))
-        val channel: Channel = channelRepository.save(Channel(name = "#beast-xdcc"))
-        this.ircUserRepository.save(
-            Bot(
-                server = server,
-                channel = channel,
-                name = "BEAST-X-CHEDDAR",
-                pattern = "xdcc send #%s",
-                maxParallelDownloads = 3L
+        if (serverRepository.count() == 0L && channelRepository.count() == 0L && ircUserRepository.count() == 0L) {
+            val server: Server = serverRepository.save(Server(name = "Abjects", serverUrl = "irc.abjects.net"))
+            val channel: Channel = channelRepository.save(Channel(name = "#beast-xdcc"))
+            this.ircUserRepository.save(
+                Bot(
+                    server = server,
+                    channel = channel,
+                    name = "BEAST-X-CHEDDAR",
+                    pattern = "xdcc send #%s",
+                    maxParallelDownloads = 3L
+                )
             )
-        )
-        this.ircUserRepository.save(
-            Bot(
-                server = server,
-                channel = channel,
-                name = "BEAST-X-REDRUNTZ",
-                pattern = "xdcc send #%s",
-                maxParallelDownloads = 3L
+            this.ircUserRepository.save(
+                Bot(
+                    server = server,
+                    channel = channel,
+                    name = "BEAST-X-REDRUNTZ",
+                    pattern = "xdcc send #%s",
+                    maxParallelDownloads = 3L
+                )
             )
-        )
+        }
     }
 }
